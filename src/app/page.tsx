@@ -13,7 +13,7 @@ type ChatMessage = {
 export default function Home() {
   const [draftMessage, setDraftMessage] = useState<string>("");
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: 1, role: "assistant", content: "Hi! How can I help you today?" },
+    { id: 1, role: "assistant", content: "Hey! What's up?" },
   ]);
   const [loading, setLoading] = useState(false);
   const lastMessageRef = useRef<HTMLDivElement | null>(null);
