@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 type ChatMessage = {
   id: number;
@@ -14,29 +16,64 @@ export default function Home() {
     { id: 1, role: "assistant", content: "Hi! How can I help you today?" },
     { id: 2, role: "user", content: "I need a simple chat UI." },
   ]);
+  const lastMessageRef = useRef<HTMLDivElement | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    lastMessageRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [messages]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draftMessage.trim()) return;
+    const userMessage = draftMessage.trim();
     setMessages((previousMessages) => [
       ...previousMessages,
-      { id: Date.now(), role: "user", content: draftMessage.trim() },
+      { id: Date.now(), role: "user", content: userMessage },
     ]);
     setDraftMessage("");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: userMessage }),
+      });
+      if (!response.ok) {
+        throw new Error("Failed to fetch assistant response");
+      }
+      const data: { message?: string } = await response.json();
+      const assistantContent = data?.message ?? "No response received.";
+      setMessages((previousMessages) => [
+        ...previousMessages,
+        { id: Date.now(), role: "assistant", content: assistantContent },
+      ]);
+    } catch {
+      setMessages((previousMessages) => [
+        ...previousMessages,
+        {
+          id: Date.now(),
+          role: "assistant",
+          content: "Sorry, something went wrong. Please try again.",
+        },
+      ]);
+    }
   }
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="flex h-[80vh] w-full max-w-md flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex h-[90vh] w-full max-w-5xl flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <header className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
           <h1 className="text-base font-semibold">Chat</h1>
           <p className="text-xs text-zinc-500">Persona demo</p>
         </header>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          {messages.map((message) => (
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 no-scrollbar">
+          {messages.map((message, index) => (
             <div
               key={message.id}
+              ref={index === messages.length - 1 ? lastMessageRef : undefined}
               className={
                 message.role === "user"
                   ? "flex items-start justify-end gap-3"
@@ -51,11 +88,19 @@ export default function Home() {
               <div
                 className={
                   message.role === "user"
-                    ? "max-w-[70%] rounded-2xl rounded-tr-sm bg-blue-600 px-3 py-2 text-sm text-white"
-                    : "max-w-[70%] rounded-2xl rounded-tl-sm bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800"
+                    ? "max-w-[80%] rounded-2xl rounded-tr-sm bg-blue-600 px-3 py-2 text-sm text-white"
+                    : "max-w-[80%] rounded-2xl rounded-tl-sm bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800"
                 }
               >
-                {message.content}
+                {message.role === "assistant" ? (
+                  <div className="markdown">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {message.content}
+                    </ReactMarkdown>
+                  </div>
+                ) : (
+                  message.content
+                )}
               </div>
               {message.role === "user" && (
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-500 text-xs font-medium text-white">
