@@ -14,8 +14,8 @@ export default function Home() {
   const [draftMessage, setDraftMessage] = useState<string>("");
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: 1, role: "assistant", content: "Hi! How can I help you today?" },
-    { id: 2, role: "user", content: "I need a simple chat UI." },
   ]);
+  const [loading, setLoading] = useState(false);
   const lastMessageRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -26,6 +26,7 @@ export default function Home() {
   }, [messages]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    setLoading(true);
     event.preventDefault();
     if (!draftMessage.trim()) return;
     const userMessage = draftMessage.trim();
@@ -58,6 +59,8 @@ export default function Home() {
           content: "Sorry, something went wrong. Please try again.",
         },
       ]);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -109,6 +112,20 @@ export default function Home() {
               )}
             </div>
           ))}
+          {loading ? (
+            <div className="flex items-start gap-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-200 text-xs font-medium dark:bg-zinc-700">
+                A
+              </div>
+              <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800">
+                <div className="typing-indicator">
+                  <span className="dot"></span>
+                  <span className="dot"></span>
+                  <span className="dot"></span>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <form
