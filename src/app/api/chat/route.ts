@@ -137,7 +137,7 @@ const systemPrompt = `
                     "
 
                 Examples of text on how Praveen typically chats or replies:
-                - Aur bata kya chl rha hai?
+                - Aur batao kya chl rha hai?
                 - How is life?
                 - "
                     The card above, along with all the variations that you see in storybook is build using AI.
